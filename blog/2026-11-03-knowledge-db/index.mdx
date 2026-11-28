@@ -11,7 +11,7 @@ copy_page: true
 
 Sometimes I come across a great article, podcast, post, or talk that describes a solution to a challenge I'm not facing now, but probably will in the future. My favorites are first-person accounts of a challenge a docs engineer faced, the research and reasoning behind their solution design, and the tools and methods they used to execute. Revisiting a bookmark like that has saved me more than one time! But sifting through what I've saved is always a chore.
 
-Here's how I built an AI-powered knowledge base for my best sources that answers questions I ask an AI agent, like _What have startups done to implement documentation drift prevention workflows?_ or _What software companies have open-sourced their AI agent skills for automating release notes?_ with a metadata schema, a faceted classification, a set of controlled vocabularies, YAML frontmatter in Markdown files, and evals.
+Here's how I built an AI-powered knowledge base of links to my best sources that an AI agent can search to answer questions like _What have startups done to implement documentation drift prevention workflows?_ or _What software companies have open-sourced their AI agent skills for automating release notes?_ It uses a metadata schema, a faceted classification, a set of controlled vocabularies, YAML frontmatter in Markdown files, and evals.
 
 Yes, I could ask an LLM or create a notebook to answer these questions, but the response probably isn't going to draw on that awesome (and recent) 15-minute block in a podcast where known voices in the field share what they learned from putting a solution into practice, filter by real use cases or size of a tech writer's organization, or evaluate if the answer pulled from all available sources. It's _their_ words I want to find when it's my turn to solve the very same problem. So of course I went way overboard on this!
 
@@ -167,12 +167,12 @@ scope-note: Use for detecting, preventing or measuring drift. General freshness 
 
 ## The format
 
-The Markdown file captures key information so the summary and takeaways let the agent decide what matters without spending tokens reading the full text. It opens the full text only when it needs to. Here are examples from a file capturing [experiments with AI-powered support ticket analysis and drafting docs](https://www.dufcrule.com/posts/docs-and-support):
+The Markdown file captures key information so the summary and takeaways let the agent decide what matters before spending tokens reading the full text. It opens the full text only when it needs to. Here are examples from a file capturing [experiments with AI-powered support ticket analysis and drafting docs](https://www.dufcrule.com/posts/docs-and-support):
 
 ```md
 ## Summary
 
-Ian Cowley argues that AI is changing how technical writers and support teams work together, especially in finding the documentation gaps hidden in general support tickets that are never flagged as docs issues. His own experiment is manual: he pastes ticket details into an LLM that has a local copy of the docs, then reviews and edits its suggested updates. It works best for common "how do I" and "where can I find" questions and always needs human review. AI results so far are mixed, so he recommends experimenting while keeping humans in the loop.
+AI is changing how technical writers and support teams work together, especially in finding the documentation gaps hidden in general support tickets that are never flagged as docs issues. The author's own experiment is manual: he pastes ticket details into an LLM that has a local copy of the docs, then reviews and edits its suggested updates. It works best for common "how do I" and "where can I find" questions and always needs human review. AI results so far are mixed, so he recommends experimenting while keeping humans in the loop.
 
 ## Key takeaways
 
@@ -194,7 +194,7 @@ At the same time, the tool created one Markdown file per event (like a certain c
 ```yaml
 type: series
 title: Data-informed documentation
-description: Five-part series by Sarah Moir on using data to plan and improve documentation, from preparing to write through small, medium and large documentation projects.
+description: Five-part series on using data to plan and improve documentation, from preparing to write through small, medium and large documentation projects.
 resource: https://thisisimportant.net/series/data-informed-documentation/
 ```
 
@@ -248,7 +248,7 @@ Finally, I needed a way to test if a complete set of valuable sources are really
       - web:kody-with-a-k.com/blog  # generate reference docs from the source of truth
 ```
 
-The eval then uses XXXXX to search the question, sees how many _must_ sources show up in the top 10 results, and provides a score. I look at which sources were missed, which tells me the vocabulary (or something else) needs to be fixed.
+The eval then searches the question, sees how many _must_ sources show up in the top 10 results, and provides a score. I look at which sources were missed, which tells me the vocabulary (or something else) needs to be fixed.
 
 Evals are run anytime and report what failed and why so I can make improvements.
 
@@ -256,11 +256,35 @@ Evals are run anytime and report what failed and why so I can make improvements.
 
 Here's an example of an actual use case in action.
 
+**Prompt**:
+
 ```txt
-/knowledge-engine-ai-kit:kb-research What 
+/knowledge-engine-ai-kit:kb-research What are use cases of tech writers automating screenshot captures using AI?
 ```
 
-Again, could I just ask an LLM and skip all this? Maybe -- and it's probably a good idea to supplement any research with that. But this way, answers the AI agent provides me come directly from the experts and sources I trust.
+**Result**:
+
+```txt
+Case studies (first-hand)
+
+- Keeping docs in sync with your UI using Claude Code and browser automation (https://pydantic.dev/articles/automating-logfire-docs): Use case: refresh UI how-to docs after UI refactors. Claude Code drives agent-browser to capture screenshots and update the Markdown, then the workflow is packaged as a reusable skill. (2026-02-20) · items/web-keeping-docs-in-sync-with-your-ui-using-claude-cod-8080325a.md
+- AI experiments: wasn't adding screenshots supposed to be easy? (https://www.vacationlabs.com/technical/ai-experiments-6-rewrites/): Six attempts at AI-driven Playwright screenshots. They concluded that deterministic steps belong in code and judgement steps need a human-written rubric. · items/web-ai-experiments-wasn-t-adding-screenshots-supposed-d8fdac22.md
+- max-doc-ai (https://github.com/maxberko/max-doc-ai/tree/main): Use case: end-to-end product docs. Five Claude Code skills research the codebase, capture screenshots, write the docs, sync them to a knowledge base and draft announcements. Example of product-docs and release-notes. · items/web-max-doc-ai-automate-product-documentation-with-cla-bad9b792.md
+- Manny Silva, Docs as Tests (https://www.youtube.com/watch?v=3Q1WtyhO_sQ): Treats every screenshot and procedure as a testable claim about the product, verified automatically. (2025-05-12) · items/yt-manny-silva-docs-as-tests-a-strategy-for-resilient-98d43052.md
+
+Tools
+
+- App Screenshots agent skill (https://alexop.dev/posts/app-screenshots-claude-code-skill/): The skill navigates an app, captures each page, adds numbered annotations and writes a Markdown guide. (2026-03-27) · items/web-app-screenshots-an-ai-coding-agent-skill-for-visua-03e7505b.md
+- Doc Detective (https://docs.doc-detective.com/): Use case: testing docs. It runs the procedures in your docs in a real environment, and its screenshot checks catch stale docs. · items/web-doc-detective-943ad413.md
+- Playwright (https://playwright.dev/docs/screenshots) — Browser automation and end-to-end testing framework. Its screenshot API covers page, full-page, element, clipped and buffer captures, with masking and animation control. Use it to script a UI to a known state and regenerate docs screenshots after a UI change. AI agent workflows such as Pydantic's Claude Code setup and the App Screenshots skill build on it. · tools/playwright.md
+- Keeping documentation up to date automatically (gh-aw) (https://github.github.com/gh-aw/gallery/docs-automation/): Use case: drift detection. A weekly agent finds where code and docs have diverged and opens a draft PR for human review. It does not mention screenshots specifically. · items/web-keeping-documentation-up-to-date-automatically-08b060d7.md
+```
+
+I'll take that!
+
+Again, could I just ask an LLM and skip all this? Maybe -- it's probably a really good idea to do that too. But these results I know come directly from vetted, high-value sources, so it's a helpful place to start.
+
+## The operation
 
 To keep my collection growing, when I find a great new source of info, I invoke the skill and tell Claude to add it. Each addition costs about 10 cents.
 
