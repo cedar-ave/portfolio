@@ -1,17 +1,17 @@
 ---
 draft: true
 slug: knowledge-db
-title: How I use AI to keep track of great techcomm industry knowledge so I can find answers when I need them
+title: How I use AI-powered knowledge modeling to capture what techcomm industry experts share so I can find answers when I need them
 authors: marla
 tags: []
 copy_page: true
 ---
 
-# How I use AI and classifications to keep track of great techcomm industry knowledge so I can find answers when I need them
+# How I use AI-powered knowledge modeling to capture what techcomm industry experts share so I can find answers when I need them
 
 Sometimes I come across a great article, podcast, post, or talk that describes a solution to a challenge I'm not facing now, but probably will in the future. My favorites are first-person accounts of a challenge a docs engineer faced, the research and reasoning behind their solution design, and the tools and methods they used to execute. Revisiting a bookmark like that has saved me more than one time! But sifting through what I've saved is always a chore.
 
-Here's how I built an AI-powered knowledge base for my best sources that answers agent questions like, _What have startups done to implement documentation drift prevention workflows?_ or _What software companies have open-sourced their AI agent skills for automating release notes?_. It's a faceted metadata model built on controlled vocabularies and authority records stored in the YAML frontmatter of Markdown files. Yes -- I could just ask an LLM to answer these questions, but the response probably isn't going to draw on that awesome 15-minute block in a podcast, that detailed comment on that LinkedIn post, or that insightful blog post hosted on a personal portfolio site. (And yes, I went way overboard on this!)
+Here's how I built an AI-powered knowledge base for my best sources that answers agent questions like _What have startups done to implement documentation drift prevention workflows?_ or _What software companies have open-sourced their AI agent skills for automating release notes?_ by using knowledge modeling in YAML frontmatter of Markdown files. Yes, I could just ask an LLM to answer these questions, but the response probably isn't going to draw on that awesome (and recent) 15-minute block in a podcast where known voices in the field share what they learned from putting a solution into practice. It's _those_ words I want to find when it's my turn to solve the very same problem. (And yes, I went way overboard on this!)
 
 {/* truncate */}
 
@@ -175,9 +175,9 @@ description: Five-part series by Sarah Moir on using data to plan and improve do
 resource: https://thisisimportant.net/series/data-informed-documentation/
 ```
 
-## Segments
+## A note on recordings
 
-A source may cover more than one topic, especially a recording of a talk or podcast. Claude catalogs each topic covered as a separate segment, like these few minutes on chat log analysis:
+A recording of a talk or podcast may cover more than one topic. When I ask the AI agent a question, I want it to quickly and cheaply find the segment of the recording that has the answer. So the tool assigns a slug to each topic discussed and documents what was covered when. Here is an example from [Tal Gluck's Write the Docs conference talk about proving the value of docs](https://www.youtube.com/watch?v=4PuZV1j5M0E):
 
 ```yaml
 segments:
@@ -188,22 +188,12 @@ segments:
     concepts:
       - Chat log analysis
       - User research
-    organizations:
-      - gitbook
-    tools:
-      - gitbook
     first-hand: true
 ```
 
-C:\Source\knowledge-engine-ai\concepts
-
-
 ## The evals
 
-manni meta validate
-Using manni.config.yaml (.)
-
-Claude created an eval around _golden questions_ that tested queries around each of my initial questions to see if correct sources were returned. Results were divided between _must_ and _nice_. For example, here are the sources found when an agent asked, `How do I keep documentation from drifting from product truth?`:
+Finally, I needed a way to test if valuable sources are really returned when I ask a question. Claude created an eval around _golden questions_, which were the original questions I asked when starting to build the tool. For example, here is a result returned when an agent asked, _How do I keep documentation from drifting from product truth?_:
 
 ```yaml
   - id: q04
@@ -220,15 +210,19 @@ Claude created an eval around _golden questions_ that tested queries around each
       - web:kody-with-a-k.com/blog  # generate reference docs from the source of truth
 ```
 
+The evals run periodically and suggest adjustments to the skill to become more accurate and efficient.
 
+## The result
 
-also optimized for AI retrival
+Here's an example of an actual use case in action.
 
+```txt
+/knowledge-engine-ai-kit:kb-research What 
 
-The skos:example property provides concrete use cases—this is gold for RAG systems that need to understand when to apply specific concepts.
-https://jessicatalisman.substack.com/p/knowledge-graph-lite-part-iii
+Again, could I just ask an LLM and skip all this? Maybe -- and it's probably a good idea to supplement any research with that. But this way, answers the AI agent provides me come directly from the experts and sources I trust.
 
+To keep my collection growing, when I find a great new source of info, I invoke the skill and tell Claude to add it.
 
 ## The code
 
-The project is divided in two repos: One for the kit, and one for the sources. 
+The project is divided in two repos: One for the kit (public), and one for the sources (private).
