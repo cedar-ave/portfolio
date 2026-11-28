@@ -11,9 +11,7 @@ copy_page: true
 
 Sometimes I come across a great article, podcast, post, or talk that describes a solution to a challenge I'm not facing now, but probably will in the future. My favorites are first-person accounts of a challenge a docs engineer faced, the research and reasoning behind their solution design, and the tools and methods they used to execute. Revisiting a bookmark like that has saved me more than one time! But sifting through what I've saved is always a chore.
 
-Here's how I built an AI-powered knowledge base for my best sources that answers agent questions like, _What have startups done to implement documentation drift prevention workflows?_ or _What software companies have open-sourced their AI agent skills for automating release notes?_ using a faceted metadata model built on controlled vocabularies and authority records stored in the YAML frontmatter of Markdown files. Yes -- I could just ask an LLM to answer these questions, but the response probably isn't going to draw on that awesome 15-minute block in a podcast, that detailed comment on that LinkedIn post, or that insightful blog post hosted on a personal portfolio site.
-
-And yes, I went way overboard on this!
+Here's how I built an AI-powered knowledge base for my best sources that answers agent questions like, _What have startups done to implement documentation drift prevention workflows?_ or _What software companies have open-sourced their AI agent skills for automating release notes?_. It's a faceted metadata model built on controlled vocabularies and authority records stored in the YAML frontmatter of Markdown files. Yes -- I could just ask an LLM to answer these questions, but the response probably isn't going to draw on that awesome 15-minute block in a podcast, that detailed comment on that LinkedIn post, or that insightful blog post hosted on a personal portfolio site. (And yes, I went way overboard on this!)
 
 {/* truncate */}
 
@@ -36,11 +34,13 @@ Claude helped me create a plan to optimize my sources so that when I asked an ag
 - Source classifications like what stage of the docs lifecycle it fits in (like strategy, drafting, validation, etc.), a doc type (like API docs vs. release notes), organizational context (like a startup vs. enterprise), and more 
 - Retrieval evals that test processed sources against my questions
 
-CONCEPTS vs TOPICS etc.
-
 ## The data model
 
-Claude scanned schemas it recommended ([Google Open Knowledge Format](https://github.com/GoogleCloudPlatform/open-knowledge-format), [Dublin Core](https://www.dublincore.org), [manni](https://hawkeyexl.github.io/manni/meta/reference/schema-resolution/#the-default-set)) and created a custom one based on my use case. Here's an example of how an article about [docs metrics](https://sdeaton.com/blog/docs-metrics-stories) is classified:
+### Schemas
+
+Claude scanned schemas it recommended ([Google Open Knowledge Format](https://github.com/GoogleCloudPlatform/open-knowledge-format), [Dublin Core](https://www.dublincore.org), and [manni](https://hawkeyexl.github.io/manni/meta/reference/schema-resolution/#the-default-set)) and created a custom one based on my use case. Claude then processed each article and applied the schema.
+
+Here's an example of how an article about [docs metrics](https://sdeaton.com/blog/docs-metrics-stories) is classified in the YAML heading of its Markdown file:
 
 ```yaml
 id: web:sdeaton.com/blog/docs-metrics-stories
@@ -67,17 +67,9 @@ lifecycle-stages:
 tools:
   - mintlify
   - looker-studio
-  - microsoft-excel
   - grafana
 first-hand: true
 part-of: web:sdeaton.com
-```
-
-My favorite part is `first-hand: true`. That tells the agent to give me real-life examples when I ask for them!
-
-The other part I love is that the YAML frontmatter also includes sample questions. The AI agent uses these to help guide which sources it retrieves.
-
-```yaml
 sample-questions:
   - Why does metadata matter for RAG-based AI answers over documentation?
   - How do I define a controlled vocabulary and frontmatter schema for a docs-as-code site?
@@ -86,11 +78,16 @@ sample-questions:
   - Should an LLM be allowed to tag my docs, and how do I keep it within my vocabulary?
 ```
 
-### Concepts
+My favorite parts are:
 
-Facets drew from a vocabulary with synonyms and definitions that Claude helped create. Here are a couple examples of the facets.
+- `first-hand: true`: That tells the agent to give me real-life examples when I ask for them!
+- `sample-questions`: These help the AI agent choose which sources to use when responding to my questions.
 
-**Lifecycle stage:**
+### Facets
+
+Each source is classified in facets. Here are a couple examples:
+
+#### Documentation lifecycle stage
 
 - Analytics
 - Delivery and findability
@@ -104,7 +101,7 @@ Facets drew from a vocabulary with synonyms and definitions that Claude helped c
 - Strategy
 - Validation accuracy
 
-**Doc types:**
+#### Documentation types
 
 - API conceptual docs
 - API reference docs
@@ -113,7 +110,7 @@ Facets drew from a vocabulary with synonyms and definitions that Claude helped c
 - Release notes
 - SDK docs
 
-**Organizational context:**
+#### Organizational context
 
 - Enterprise
 - Open source
@@ -123,7 +120,7 @@ Facets drew from a vocabulary with synonyms and definitions that Claude helped c
 
 ### Vocabulary
 
-Each term got a definition and synonyms. For example, for organizational context:
+Each term got a definition and synonyms that Claude helped create. For example, for *organizational context*:
 
 **Enterprise:**
 - large company; big tech; large organization
@@ -145,11 +142,31 @@ Each term got a definition and synonyms. For example, for organizational context
 - early-stage startup; small company; seed-stage
 - Use when the context is an early-stage company with few people and little process.
 
-## The classification
+## The format
 
-Claude then processed each article and applied the schema. 
+The Markdown file captures key information via a summary and key takeaways so the tool doesn't have to use my tokens to access and read through the full source. Here are examples from a file capturing [Ian Cowley's experiments with AI-powered support ticket analysis and drafting docs](https://www.dufcrule.com/posts/docs-and-support):
 
-At the same time, it created one Markdown file per event (like a certain conference), associated people (like the author or people interviewed for a podcast), series (like a collection of articles released as a bundle), and tools (like an platform reviewed in a blog post or an open-source linting tool used in a CI/CD pipeline). For example:
+```md
+## Summary
+
+Ian Cowley argues that AI is changing how technical writers and support teams work together, especially in finding the documentation gaps hidden in general support tickets that are never flagged as docs issues. His own experiment is manual: he pastes ticket details into an LLM that has a local copy of the docs, then reviews and edits its suggested updates. It works best for common "how do I" and "where can I find" questions and always needs human review. AI results so far are mixed, so he recommends experimenting while keeping humans in the loop.
+
+## Key takeaways
+
+- Support tickets hide many docs gaps that are never flagged, and the manual handoff from support to docs is slow.
+- An LLM needs access to your docs to triage tickets well. It's best for "how do I" and "where can I find" questions.
+- Agents can batch-fix simple issues like typos and wording, but complex or high-impact changes need a human.
+- Results are mixed: one Copilot attempt at docs fixes created more work than it saved.
+- In the ticket-to-PR workflows some teams use, AI drafts the update and a human reviews and merges it.
+- Clustering tickets by topic can reveal recurring, high-impact gaps.
+- KCS articles and technical docs are complementary, and KCS data shows writers where users struggle.
+- As LLMs read docs to answer questions before a ticket is filed, docs become a form of support.
+- AI handles repetitive fixes, and writers own strategy and review.
+```
+
+## The connections
+
+At the same time, the tool created one Markdown file per event (like a certain conference), associated people (like the author or people interviewed for a podcast), series (like a collection of articles released as a bundle), and tools (like an platform reviewed in a blog post or an open-source linting tool used in a CI/CD pipeline). This helps the AI agent connect related ideas when retrieving answers. For example, here is the YAML heading of a Markdown file connecting [Sarah Moir's new series on data-informed documentation](https://thisisimportant.net/series/data-informed-documentation):
 
 ```yaml
 type: series
@@ -157,9 +174,6 @@ title: Data-informed documentation
 description: Five-part series by Sarah Moir on using data to plan and improve documentation, from preparing to write through small, medium and large documentation projects.
 resource: https://thisisimportant.net/series/data-informed-documentation/
 ```
-
-One other thing: 
-
 
 ## Segments
 
@@ -204,42 +218,6 @@ Claude created an eval around _golden questions_ that tested queries around each
       - web:mautic.org/blog/keep-docs-up-to-date-automatically  # Mautic catching up docs with Promptless
       - web:github.github.com/gh-aw/gallery/docs-automation # weekly agent that finds stale docs and opens PRs
       - web:kody-with-a-k.com/blog  # generate reference docs from the source of truth
-```
-
-## The reference material
-
-The sources aren't just for agents to read.
-
-
-```md
-## Summary
-
-Tom Johnson (I'd Rather Be Writing, October 25, 2026) describes a two-stage strategy for improving docs from AI chat-session logs: turn chat failures into doc tickets, then fix them with a `fix-doc-bugs` skill and check each fix with an eval built from the original failing prompt. The real bottleneck is review, not generation.
-
-## Key takeaways
-
-- **Chat logs are a new, rich source of user feedback** (sanitized for PII). Few tech writers have had this before.
-- **Tap "input streams":** support and other teams already analyze logs but rarely connect friction to docs. Meet with them, funnel their doc gaps into your intake queue, and report back on fixes, because people stop filing when tickets sit.
-- **Own log analysis too:** a skill that turns messy logs into specific doc recommendations produced tickets that were easy to work and proved the logs → tickets → fixes pipeline.
-- **Triage tickets from non-writers** before fixing. Watch for bundled unrelated issues, edits to auto-generated files a build would overwrite, content you don't own (legal/policy), designs that aren't agent-readable, changes a pending release would overwrite, and single instances of a corpus-wide pattern.
-- **Build a fix skill that applies writer judgment:** first ask whether the ticket should be fixed at all, then review the whole product doc set so the update fits instead of bolting on a note. It checks in-flight CLs/PRs for conflicts, finds SME reviewers from file history and owners, links code elements to reference docs, uses adversarial subagents to fact-check, edits reference docs in source (not generated HTML), handles GitHub-hosted samples, stages CLs with preview links, formats Markdown to pass linters, and runs a self-reflection loop to improve itself.
-- **Tag every generated CL with the skill name** as telemetry to see who uses it.
-- **Review is the constraint:** 100 tickets overnight become 100 CLs by morning, but SME review and juggling ~10 active CLs don't scale. SMEs approved roughly 90% (ballpark) with little back-and-forth; the misses were in product areas he didn't know well, so domain-expert writers steer the skill better.
-- **Measure fixes with evals, not failure rates.** Log failure rates are slow and noisy. Turn the original failing chat prompt into an eval and rerun it against the updated docs. Rule of thumb: chat-failure fixes get an eval; trivial fixes like broken links don't.
-
-## Tools mentioned
-
-- **`fix-doc-bugs` skill** (custom, internal): turns doc tickets into staged CLs with the behaviors above.
-- **Log-analysis skill** (custom, internal): turns chat logs into specific doc recommendations. He's built 30+ internal authoring skills in the past year (release notes, policy updates and more).
-- **GitHub**: where code samples and assets live; the skill handles them there.
-- **Style linters**: the skill formats Markdown to pass them (no specific linter named).
-- Unnamed AI tools he's evaluating to monitor CL status and ping silent SMEs.
-
-## Articles & resources
-
-- [Google Maps Platform documentation](https://developers.google.com/maps/documentation): the public APIs he now documents.
-- [Write the Docs Australia 2026 speakers](https://www.writethedocs.org/conf/australia/2026/speakers/): he's speaking in December about his favorite skills.
-- [Comment on LinkedIn](https://lnkd.in/p/g9Jk4cJE): discussion thread for the post.
 ```
 
 
