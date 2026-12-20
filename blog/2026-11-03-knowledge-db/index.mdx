@@ -13,7 +13,7 @@ Sometimes I come across a great article, podcast, post, or talk that describes a
 
 Here's how I built an AI-powered knowledge base of links to my best sources that an AI agent can search to answer questions like _What have startups done to implement documentation drift prevention workflows?_ or _What software companies have open-sourced their AI agent skills for automating release notes?_ It uses a metadata schema, a faceted classification, a set of controlled vocabularies, YAML frontmatter in Markdown files, and evals.
 
-Yes, I could ask an LLM or create a notebook to answer these questions, but the response probably isn't going to draw on that awesome (and recent) 15-minute block in a podcast where known voices in the field share what they learned from putting a solution into practice, filter by real use cases or size of a tech writer's organization, or evaluate if the answer pulled from all available sources. It's _their_ words I want to find when it's my turn to solve the very same problem. So of course I went way overboard on this!
+Could I ask an LLM or use NotebookLM to answer these questions? Sure -- it's probably a really good idea to do that too. But the response may not draw on that awesome (and recent) 15-minute block in a podcast where known voices in the field share what they learned from putting a solution into practice, filter sources by real use cases or size of a tech writer's organization, or evaluate if the answer pulled from all available sources. It's _their_ words I want to find when it's my turn to solve the very same problem. So of course I went way overboard on this!
 
 {/* truncate */}
 
@@ -47,7 +47,7 @@ Instead of making my own schema from scratch, I pulled from a handful of existin
 - [Google Open Knowledge Format](https://github.com/GoogleCloudPlatform/open-knowledge-format): A Markdown format for fields like type, title, and description
 - [manni](https://hawkeyexl.github.io/manni/meta/reference/schema-resolution/#the-default-set): Manny Silva's open-source tool for validating documentation metadata that includes (among other vocabularies) a SKOS-based terminology vocabulary and fields for retrieval, like `sample-questions` in the example below (and because manni is also a validator, it runs in my repo's CI pipeline so a misspelled tag or missing field fails the build)
 
-Claude reads the source and returns the metadata values in the schema. Here's an example of how an article about [docs metrics](https://sdeaton.com/blog/docs-metrics-stories) is classified in the YAML heading of its Markdown file:
+Claude reads the source and returns the metadata values in the schema. Here's an example of how an [article about docs metrics](https://sdeaton.com/blog/docs-metrics-stories) is classified in the YAML heading of its Markdown file:
 
 ```yaml
 id: web:sdeaton.com/blog/docs-metrics-stories
@@ -120,6 +120,8 @@ Each source is classified in facets, one facet per field in the YAML frontmatter
 ### Vocabularies
 
 Each value of each facet comes from controlled vocabularies to make sure the same terms are used across sources, which optimizes search results. For example, to help the search return results based on the state of an organization, its vocabulary includes:
+
+Each classification facet has its own controlled vocabulary, a list of fixed terms used across sources a search or filter on one term finds every source that uses it. Each term also has synonyms, so different wording still matches, and a scope note that says when to use it. For example, the vocabulary for organizational context, the kind of team or organization a source is about, includes:
 
 **Enterprise:**
 - large company; big tech; large organization
@@ -290,4 +292,4 @@ To keep my collection growing, when I find a great new source of info, I invoke 
 
 ## The code
 
-The project is divided in two repos: One for the kit (public), and one for the sources (private).
+The project is divided in two repos: One for the [Knowledge Engine AI Kit](https://github.com/cedar-ave/knowledge-engine-ai-kit) (public), and one for the source files (private). The kit has instructions for creating a private repo.
