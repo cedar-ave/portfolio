@@ -255,7 +255,7 @@ const config = {
       navbar: {
         title: 'Home',
         logo: {
-          alt: 'site logo',
+          alt: 'Home',
           src: 'img/json.svg',
         },
         items: [

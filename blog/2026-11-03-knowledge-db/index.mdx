@@ -1,9 +1,8 @@
 ---
-draft: true
 slug: knowledge-db
 title: How I use AI-powered knowledge engineering to capture what techcomm industry experts share so I can find answers when I need them
 authors: marla
-tags: [Knowledge classification, AI agent skills]
+tags: [Knowledge engineering, AI agent skills, Techcomm industry]
 copy_page: true
 ---
 
@@ -11,11 +10,13 @@ copy_page: true
 
 Sometimes I come across a great article, podcast, post, or talk that describes a solution to a challenge I'm not facing now, but probably will in the future. My favorites are first-person accounts of a challenge a docs engineer faced, the research and reasoning behind their solution design, and the tools and methods they used to execute. Revisiting a bookmark like that has saved me more than one time! But sifting through what I've saved is always a chore.
 
-Here's how I built an AI-powered knowledge base of links to my best sources that an AI agent can search to answer questions like _What have startups done to implement documentation drift prevention workflows?_ or _What software companies have open-sourced their AI agent skills for automating release notes?_ It uses a metadata schema, a faceted classification, a set of controlled vocabularies, YAML frontmatter in Markdown files, and evals.
+Here's how I built an AI-powered knowledge base of my best sources that an AI agent can search to answer questions like _What have startups done to implement documentation drift prevention workflows?_ or _What software companies have open-sourced their AI agent skills for automating release notes?_ It uses a metadata schema, a faceted classification, a set of controlled vocabularies, YAML frontmatter in Markdown files, and evals.
 
-Could I ask an LLM or use NotebookLM to answer these questions? Sure -- it's probably a really good idea to do that too. But the response may not draw on that awesome (and recent) 15-minute block in a podcast where known voices in the field share what they learned from putting a solution into practice, filter sources by real use cases or size of a tech writer's organization, or evaluate if the answer pulled from all available sources. It's _their_ words I want to find when it's my turn to solve the very same problem. So of course I went way overboard on this!
+Could I ask an LLM or use NotebookLM to answer these questions? Sure — it's probably a really good idea to do that, too. But the response may not draw on that awesome (and recent) 15-minute block in a podcast where known voices in the field share what they learned from putting a solution into practice. It's _their_ words I want to find when it's my turn to solve the very same problem. (And yes, I went way overboard on this!)
 
 {/* truncate */}
+
+![Articles, podcasts, talks, and posts flow into a central knowledge base that answers questions with a list of sources](./knowledge-engine.png)
 
 ## The plan
 
@@ -28,26 +29,28 @@ First, I gave Claude a couple dozen examples of questions I might ask my knowled
 - I'm the first tech writer at a startup. How should I set up an AI-powered docs ecosystem?
 - What is the latest thinking on docs metrics?
 
-Claude helped me create a plan to optimize my sources so that when I asked an agent a question, the agent could easily scan them, read their contents, and return an answer. The plan settled on:
+Claude helped me create a plan to describe my sources so that when I asked an agent a question, the agent could find and return sources with answers. The plan settled on:
 
-- One Markdown file for each source
-- YAML frontmatter block with schema fields at the top of each Markdown file
-- Vocabulary with synonyms and definitions to support a classification scheme
-- Source classifications like what stage of the docs lifecycle it fits in (like strategy, drafting, validation, etc.), a doc type (like API docs vs. release notes), organizational context (like a startup vs. enterprise), and more 
-- Retrieval evals that test processed sources against my questions
+- One Markdown file for each source with a summary and key takeaways
+- Metadata in the YAML frontmatter of each file according to a metadata schema, including what the source is, who created it and when, and what it's about
+- A faceted classification applied to each source, like what stage of the docs lifecycle it fits in (like strategy, drafting, validation, etc.), a doc type (like API docs vs. release notes), and the organization's context (like a startup vs. enterprise)
+- Controlled vocabularies for each facet that make sure the same terms are used across sources and in the same ways
+- Thesauruses that link terms to broader and related terms to put them in context
+- Local search that matches on keywords and metadata tags but also searches by meaning
+- Retrieval evals that check if sources returned by a search are relevant
 
 ## The design
 
 ### Schemas
 
-Instead of making my own schema from scratch, I pulled from a handful of existing schemas and then added a few custom fields:
+Instead of making my own schema from scratch, I pulled from a handful of existing standards and added a few custom fields:
 
 - [SKOS (Simple Knowledge Organization System)](https://www.w3.org/TR/skos-reference): A standard for thesauruses and controlled vocabularies (like a preferred label, synonyms, misspellings that should still match, broader and related terms, and a scope note that says when to use the term)
 - [Dublin Core](https://www.dublincore.org): A global standard with fields describing things like creators, subjects, and publication date
 - [Google Open Knowledge Format](https://github.com/GoogleCloudPlatform/open-knowledge-format): A Markdown format for fields like type, title, and description
-- [manni](https://hawkeyexl.github.io/manni/meta/reference/schema-resolution/#the-default-set): Manny Silva's open-source tool for validating documentation metadata that includes (among other vocabularies) a SKOS-based terminology vocabulary and fields for retrieval, like `sample-questions` in the example below (and because manni is also a validator, it runs in my repo's CI pipeline so a misspelled tag or missing field fails the build)
+- [manni](https://hawkeyexl.github.io/manni/meta/reference/schema-resolution/#the-default-set): An open-source tool for validating documentation metadata that includes (among other vocabularies) a SKOS-based terminology vocabulary and fields for retrieval, like `sample-questions` in the example below (and because manni is also a validator, it runs in my repo's CI pipeline so a misspelled tag or missing field fails the build)
 
-Claude reads the source and returns the metadata values in the schema. Here's an example of how an [article about docs metrics](https://sdeaton.com/blog/docs-metrics-stories) is classified in the YAML heading of its Markdown file:
+Claude reads the source and returns the metadata values in the schema. Here's an example of how an [article about docs metrics](https://sdeaton.com/blog/docs-metrics-stories) is classified in the YAML frontmatter of its Markdown file:
 
 ```yaml
 id: web:sdeaton.com/blog/docs-metrics-stories
@@ -85,43 +88,26 @@ sample-questions:
   - How do I get leadership value from docs metrics without perfect data?
 ```
 
-My favorite parts are:
+My favorite fields are:
 
-- `first-hand: true`: That tells the agent who did the work so I can find real case studies when I ask for them!
-- `sample-questions`: These help the AI agent choose which sources to use when responding to my questions.
+- `first-hand`: This says whether the author did the work themselves so I can find real cases when I ask for them!
+- `sample-questions`: These give the search questions so it matches the right sources.
 
 ### Facets
 
-Each source is classified in facets, one facet per field in the YAML frontmatter. Here are a couple examples of facets I used:
+Each source is classified in facets, which are some of the keys in the YAML frontmatter. Here is an example of an _organizational context_ facet I used and some of its possible values. This facet helps the search tool find sources that apply to a certain stage of an organization's growth or a level of tech writer support. Tech writers know the solution to the same challenge at organizations in different stages of growth can be very different!
 
-**Documentation lifecycle stages**:
+**Organizational context:**
 
-- Content strategy
-- Information architecture
-- Drafting
-- Human review
-- QA and testing
-- Validation accuracy
-- Publishing
-- Delivery and findability
-- Feedback
-- Analytics
-- Management and maintenance
-
-**Documentation types**:
-
-- API conceptual docs
-- API reference docs
-- Internal KB
-- Product docs
-- Release notes
-- SDK docs
+- Enterprise
+- Open source
+- Scaleup
+- Solo writer
+- Startup
 
 ### Vocabularies
 
-Each value of each facet comes from controlled vocabularies to make sure the same terms are used across sources, which optimizes search results. For example, to help the search return results based on the state of an organization, its vocabulary includes:
-
-Each classification facet has its own controlled vocabulary, a list of fixed terms used across sources a search or filter on one term finds every source that uses it. Each term also has synonyms, so different wording still matches, and a scope note that says when to use it. For example, the vocabulary for organizational context, the kind of team or organization a source is about, includes:
+Each classification facet has its own controlled vocabulary, or a list of fixed terms used across sources so a search or filter on one term finds every source that uses it. Each term also has synonyms and a scope note on when to use it.
 
 **Enterprise:**
 - large company; big tech; large organization
@@ -145,7 +131,7 @@ Each classification facet has its own controlled vocabulary, a list of fixed ter
 
 ### Thesauruses
 
-For the **concepts** facet (which describes what the source is about), a fixed vocabulary of standard terms wasn't enough. There are hundreds of them, and growing! When I type in questions, I may use different terms that mean the same thing (like _documentation drift_ vs. _doc rot_). A thesaurus connects those terms, and also takes into account broader terms, related terms, and directions about the scope. For example, here is a thesaurus item:
+Most facets need a flat list of values that don't really change, and none are a type of the other values. The _concepts_ facet (which describes what the source is about) is different. There are almost 100 concepts, and the list is growing! I don't want a bunch of loose tags, so a thesaurus lets me nest concepts under broader terms (like _content drift_ is a type of _content accuracy_) and add related terms that point to nearby concepts (like that _content drift_ relates to _docs CI gates_). That way, when I ask a question about content accuracy, the search can find sources tagged with the narrower concepts. For example, here is a thesaurus item for _content drift_:
 
 ```yaml
 type: term
@@ -169,7 +155,7 @@ scope-note: Use for detecting, preventing or measuring drift. General freshness 
 
 ## The format
 
-The Markdown file captures key information so the summary and takeaways let the agent decide what matters before spending tokens reading the full text. It opens the full text only when it needs to. Here are examples from a file capturing [experiments with AI-powered support ticket analysis and drafting docs](https://www.dufcrule.com/posts/docs-and-support):
+The Markdown file captures key information so the summary and takeaways let the agent decide what matters before spending tokens reading the full text. The agent reads the full text only when it needs to. Here are examples from a file capturing a [blog post about experiments with AI-powered support ticket analysis and drafting docs](https://www.dufcrule.com/posts/docs-and-support):
 
 ```md
 ## Summary
@@ -189,20 +175,9 @@ AI is changing how technical writers and support teams work together, especially
 - AI handles repetitive fixes, and writers own strategy and review.
 ```
 
-## The connections
-
-At the same time, the tool created one Markdown file per event (like a certain conference), associated people (like the author or people interviewed for a podcast), series (like a collection of articles released as a bundle), and tools (like a platform reviewed in a blog post or an open-source linting tool used in a CI/CD pipeline). This helps the AI agent connect people, tools, and ideas when retrieving answers. For example, here is the YAML heading of a Markdown file connecting [a series on data-informed documentation](https://thisisimportant.net/series/data-informed-documentation):
-
-```yaml
-type: series
-title: Data-informed documentation
-description: Five-part series on using data to plan and improve documentation, from preparing to write through small, medium and large documentation projects.
-resource: https://thisisimportant.net/series/data-informed-documentation/
-```
-
 ## A note on recordings
 
-A recording of a talk or podcast may cover more than one topic. When I ask the AI agent a question, I want it to quickly and cheaply find the segment of the recording that has the answer. So the tool assigns a slug to each part of the discussion (minus friendly conversation) and documents what was covered when. Here is an example from [a Write the Docs conference talk about proving the value of docs](https://www.youtube.com/watch?v=4PuZV1j5M0E):
+A recording of a talk or podcast may cover more than one topic. When I ask a question, I want the search to quickly and cheaply find the segment of the recording that has the answer. So the skill that processes sources assigns a slug to each part of the discussion and documents what was covered when. Here is an example from a segment on analyzing chat logs during a [Write the Docs conference talk about proving the value of docs](https://www.youtube.com/watch?v=4PuZV1j5M0E):
 
 ```yaml
 segments:
@@ -218,22 +193,19 @@ segments:
 
 ## The search
 
-When I enter a question, three types of searches run:
+When I invoke a search skill and enter a question, three types of searches run:
 
-- **Keyword search**: Looks to the exact words in my question or synonyms from the vocabulary
+- **Keyword search**: Looks for the exact words in my question or synonyms from the vocabulary
 - **Semantic search**: Finds sources with similar meaning to the words in my question, even though the words are different
 - **Tag matching**: Matches my question's words against the vocabularies and returns sources with fields that include that value
 
-The open source [qmd](https://github.com/tobi/qmd) mini CLI search engine runs locally for the keyword and semantic searches.
+The open-source, mini-CLI search engine [qmd](https://github.com/tobi/qmd) runs locally for the keyword and semantic searches. The tag matching search is just code Claude wrote that reads every source's frontmatter.
 
-Semantic search also uses [EmbeddingGemma](https://gemma.ai), a local embedding model. Embedding models search beyond just the words I enter by looking at the meaning of my question. The model I used came from Google, which is a huge map of similar ideas I downloaded so I can keep the search local (and free). Claude creates a search index in qmd by running that model file on my sources and and mapping them too. This helps group ideas made up of different words, like _Stale docs_ and _docs that don't match the product_.
-
-The tag matching is just custom code that reads every source's frontmatter.
+The semantic search uses Google's [EmbeddingGemma](https://gemma.ai), an open embedding model that looks at the meaning of my question, not just the words I enter. The model turns each passage of text into a set of numbers. Those numbers put each passage on a map of ideas so similar things land close together. qmd runs the model on the Markdown text of the sources to build the search index, then runs it on my questions when I search. That way, it can find passages that mean the same thing even though they have different words, like _stale docs_ and _docs that don't match the product_.
 
 ## The evals
 
-Finally, I needed a way to test if a complete set of valuable sources are really returned when I ask a question. Claude created a retrieval eval around _golden questions_, which were the original questions I asked when starting to build the tool. For some human oversight, Claude suggested sources that would ideally be returned when each question was asked, separating them into those that _must_ be returned and would be _nice_ to be returned, and I manually reviewed them and made improvements. For example, here are the sources that should be returned when an agent asks, _How do I keep documentation from drifting from product truth?_:
-
+Finally, I needed a way to test if valuable sources are really returned when I ask a question. Claude created a retrieval eval around golden questions, which were the original questions I asked when I started to build the skill. First Claude suggested sources that would ideally be returned when each question was asked, separating them into those that _must_ be returned and would be _nice_ to be returned. To add human oversight, I manually reviewed them and made adjustments. For example, here are key sources that should be returned when an agent asks, _How do I keep documentation from drifting from product truth?_:
 
 ```yaml
   - id: q04
@@ -247,16 +219,13 @@ Finally, I needed a way to test if a complete set of valuable sources are really
       - web:gitbook.com/research/docs-defect-experiment # drift is the most dangerous defect for agents
       - web:mautic.org/blog/keep-docs-up-to-date-automatically  # Mautic catching up docs with Promptless
       - web:github.github.com/gh-aw/gallery/docs-automation # weekly agent that finds stale docs and opens PRs
-      - web:kody-with-a-k.com/blog  # generate reference docs from the source of truth
 ```
 
-The eval then searches the question, sees how many _must_ sources show up in the top 10 results, and provides a score. I look at which sources were missed, which tells me the vocabulary (or something else) needs to be fixed.
+The eval then searches the question, sees how many _must_ sources show up in the top 10 results, and provides a score. I look at which sources were missed, which lets me know the vocabulary (or something else) needs to be fixed. Evals can be run anytime.
 
-Evals are run anytime and report what failed and why so I can make improvements.
+## The results
 
-## The result
-
-Here's an example of an actual use case in action.
+Here's an example of an actual question and answer in action.
 
 **Prompt**:
 
@@ -264,7 +233,7 @@ Here's an example of an actual use case in action.
 /knowledge-engine-ai-kit:kb-research What are use cases of tech writers automating screenshot captures using AI?
 ```
 
-**Result**:
+**Response**:
 
 ```txt
 Case studies (first-hand)
@@ -282,14 +251,14 @@ Tools
 - Keeping documentation up to date automatically (gh-aw) (https://github.github.com/gh-aw/gallery/docs-automation/): Use case: drift detection. A weekly agent finds where code and docs have diverged and opens a draft PR for human review. It does not mention screenshots specifically. · items/web-keeping-documentation-up-to-date-automatically-08b060d7.md
 ```
 
-I'll take that!
-
-Again, could I just ask an LLM and skip all this? Maybe -- it's probably a really good idea to do that too. But these results I know come directly from vetted, high-value sources, so it's a helpful place to start.
+I'll take that! Of course, it would look much nicer in rich text inside Claude Desktop.
 
 ## The operation
 
-To keep my collection growing, when I find a great new source of info, I invoke the skill and tell Claude to add it. Each addition costs about 10 cents.
+Whenever I find a great new source of info, I invoke the processing skill and tell Claude to add the source. Each addition costs about 10 cents of model usage.
 
 ## The code
 
-The project is divided in two repos: One for the [Knowledge Engine AI Kit](https://github.com/cedar-ave/knowledge-engine-ai-kit) (public), and one for the source files (private). The kit has instructions for creating a private repo.
+This project is divided in two GitHub repos: one for the [Knowledge Engine AI Kit](https://github.com/cedar-ave/knowledge-engine-ai-kit) (public with sample data), and one for a person's source files (private). The kit has instructions for creating a private repo to store someone's own sources.
+
+Would love feedback on any part of this process, especially where I could have done something in a smarter way!

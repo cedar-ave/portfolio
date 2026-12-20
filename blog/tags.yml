@@ -21,17 +21,17 @@ Governance:
 Generative AI:
   label: Generative AI
   permalink: /generative-ai
-  description: tbd
+  description: Using large language models to draft, review, and maintain content, with human oversight and evals to keep output accurate
 
-Knowledge classification:
-  label: Knowledge classification
-  permalink: /knowledge-classification
-  description: tbd
+Knowledge engineering:
+  label: Knowledge engineering
+  permalink: /knowledge-engineering
+  description: Structuring knowledge with metadata schemas, faceted classifications, controlled vocabularies, and thesauruses so people and AI agents can find answers
 
 AI agent skills:
   label: AI agent skills
   permalink: /ai-agent-skills
-  description: tbd
+  description: Packaging repeatable docs workflows as reusable instructions and scripts that an AI agent can run on demand
 
 Custom MCPs:
   label: Custom MCPs
@@ -62,3 +62,8 @@ Release notes:
   label: Release notes
   permalink: /release-notes
   description: Documentation of changes and improvements in each release
+
+Techcomm industry:
+  label: Techcomm industry
+  permalink: /techcomm-industry
+  description: Learning from and contributing to the technical communication community through its conferences, podcasts, articles, and shared tools
