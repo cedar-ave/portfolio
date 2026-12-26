@@ -1,0 +1,68 @@
+---
+draft: true
+slug: zendesk-theme-customization
+title: How to single source a Zendesk theme when running multiple help centers
+authors: marla
+tags: []
+copy_page: true
+---
+
+# How to single source a Zendesk theme when running multiple help centers
+
+If you have multiple Zendesk help centers, you may be familiar with this challenge: all the help centers share a theme (you want them to be branded consistently, after all), but each help center's needs a few custom scripts or modified templates. Zendesk doesn't offer a feature that lets you bulk update shared components across help centers while preserving what's unique, so you're left applying an update manually... one help center at a time. You can imagine the cost of one simple change! Tech writers solved this type of challenge a long time ago by reusing modular, single-sourced content across multiple publications. Why not do the same thing with Zendesk themes? Here's how I tackled this issue in my own work.
+
+{/* truncate */}
+
+
+
+
+
+
+
+
+ the code you want to add to each help center, open each help center's theme editor, and paste in the code... one help center at a time
+
+
+
+So when you want to make a change to the shared theme and apply it to all help centers, , 
+
+
+But if you want to apply a change to that shared theme across help centers, 
+
+
+
+If you need to make a change to them theme across all your help centers, it isn't as easy as changing the base theme and re-uploading it to all help centers. You have to be careful to work around those customizations, ,  When you need to change parts of a theme that should be the same, yet Zendesk doesn't offer a feature that lets you make a change in one theme and perpetuate it to all the others while still preserving your customizations. Instead, you have to copy the code you want to add to each help center, open each help center's theme editor, and paste in the code... one help center at a time. By the way, there's no change tracking or versioning, so if you mistakenly add incorrect but nonbreaking code and save it, the code you had is gone forever.
+
+
+
+## The original setup
+
+A custom Zendesk theme by a third-part vendor was installed in 20+ help centers (and their sandboxes), followed by manually configuring brand-compliant colors, fonts, backgrounds, icons, and other assets using each help center's theme editor. As the need to customize functionality inevitably grew, custom JavaScript was pasted 
+
+By the way, there's no change tracking or versioning, so if you mistakenly add incorrect but nonbreaking code and save, the code you had is gone forever. 
+
+
+## First
+
+Manage as code
+
+
+## Figuring out where themes matched and differed
+
+First step was to parse out what was the same and different between the help centers. 
+
+
+## Organizing the assets
+
+
+
+
+
+
+
+## Option 2: One repo per help center theme
+
+
+
+
+match *most* of 
