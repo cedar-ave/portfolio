@@ -13,33 +13,48 @@ If you have multiple Zendesk help centers, you may be familiar with this challen
 
 {/* truncate */}
 
-
-
-
-
-
-
-
- the code you want to add to each help center, open each help center's theme editor, and paste in the code... one help center at a time
-
-
-
-So when you want to make a change to the shared theme and apply it to all help centers, , 
-
-
-But if you want to apply a change to that shared theme across help centers, 
-
-
-
-If you need to make a change to them theme across all your help centers, it isn't as easy as changing the base theme and re-uploading it to all help centers. You have to be careful to work around those customizations, ,  When you need to change parts of a theme that should be the same, yet Zendesk doesn't offer a feature that lets you make a change in one theme and perpetuate it to all the others while still preserving your customizations. Instead, you have to copy the code you want to add to each help center, open each help center's theme editor, and paste in the code... one help center at a time. By the way, there's no change tracking or versioning, so if you mistakenly add incorrect but nonbreaking code and save it, the code you had is gone forever.
-
-
-
 ## The original setup
 
-A custom Zendesk theme by a third-part vendor was installed in 20+ help centers (and their sandboxes), followed by manually configuring brand-compliant colors, fonts, backgrounds, icons, and other assets using each help center's theme editor. As the need to customize functionality inevitably grew, custom JavaScript was pasted 
+A custom Zendesk theme by a third-party vendor was installed in 20+ help centers (and their sandboxes). The theme in each help center was configured manually (using the Zendesk visual theme editor) to specify brand-compliant colors, fonts, backgrounds, icons, and other assets. As the need to customize individual help centers inevitably grew, custom JavaScript was copied and pasted into each help center (using the Zendesk theme code editor). By the way, there's no change tracking or versioning using either method. Once you save, the settings and code you had are gone forever.
 
-By the way, there's no change tracking or versioning, so if you mistakenly add incorrect but nonbreaking code and save, the code you had is gone forever. 
+## The differences
+
+The first step to easing this process was to figure out *how* each help center's theme differed from the others. After downloading the theme from each help center (another manual process), I had Claude compare key files in each theme and output an HTML page highlighting every place in the file's code a difference appeared. Key files included:
+
+- manifest.json
+- script.js
+- style.css
+- All templates
+
+It was a colorful result! A handful of help centers shared all the same customizations, while others only shared one or two of them. Sometimes a theme had a customization no others shared. One theme (the one for the help center's landing page) shared little code with the others.
+
+
+
+
+## The logic
+
+Enough code was shared that I settled on an opt-in approach:
+
+- The code for each customization across help centers went into its own **.js** file (with an accompanying **.css** file if needed)
+- All help center themes had all the customization files
+- A setting for each customization was added in `manifest.json` (the theme's existing configuration file), with the defaults set to `false`
+- To turn on a setting for a help center theme, the `manifest.json` for each help center was set to `true`
+
+One problem... Zendesk limits the number of settings in a theme's `manifest.json` to 200, and the third-party vendor's theme was already at the limit.
+
+So I had to take an alternate approach: a new file called `features.json` 
+
+
+
+## Theme as code
+
+The first step was to 
+
+
+
+
+
+
 
 
 ## First
