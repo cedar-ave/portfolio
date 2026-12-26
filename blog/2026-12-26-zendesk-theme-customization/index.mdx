@@ -17,9 +17,55 @@ If you have multiple Zendesk help centers, you may be familiar with this challen
 
 A custom Zendesk theme by a third-party vendor was installed in 20+ help centers (and their sandboxes). The theme in each help center was configured manually (using the Zendesk visual theme editor) to specify brand-compliant colors, fonts, backgrounds, icons, and other assets. As the need to customize individual help centers inevitably grew, custom JavaScript was copied and pasted into each help center (using the Zendesk theme code editor). By the way, there's no change tracking or versioning using either method. Once you save, the settings and code you had are gone forever.
 
+## The new setup
+
+The first step was to eliminate the repetitive, error-prone coping and pasting. That meant leaving Zendesk's visual theme editor behind and managing everything as code. A docs repo in GitHub already existed, so I added a new directory. Beneath it, each help center got its own folder to hold its customizations and a shared directory held code common to all help centers. Here's an example:
+
+```txt
+theme/
+  help-center-a/
+    assets/
+      custom.css
+      custom.js
+    manifest.json
+    templates/
+     custom-template.hbs
+  help-center-b/
+  help-center-c/
+  shared/
+    assets/
+    settings/
+    templates/
+    script.js
+    style.css
+```
+
+Note that `manifest.json` is only in a help center's directory. More on that in a second.
+
+Next were GitHub Actions triggered upon merging a change to the new directory.
+
+One GitHub Action conditionally compiled the shared and custom files into a traditional Zendesk theme package. For example:
+
+```txt
+help-center-a.zip/
+  assets/
+  settings/
+  templates/
+  script.js
+  style.css
+```
+
+A second GitHub Action uploaded the theme to one or more help centers using the Zendesk Theming API. This is a must-do because the only other way to manage theme uploads and publications is via the Zendesk UI. I added a caveat to the script to remove an old theme if uploading the new theme would exceed 10 themes, since Zendesk limits the number of uploaded themes to 10. I added a specification to not delete the base Copenhagen theme.
+
+A change to the `shared` directory triggered the GitHub Actions for all Help Centers. A change to an individual help center's directory triggered the GitHub Action for that help center only.
+
+### Themes in GitHub repos: The alternative option
+
+Zendesk allows a help center's theme to be synced to a GitHub repo, which means I could have synced each help center's  theme to its own repo. Then I could have pushed a change to shared code to each help center's theme at once. This may be a better approach, and I would love to hear from anyone who thinks so! However, I found that the GitHub sync was slow and I had to wait up to 15 minutes for a merged change to go live. That was just too long for me.
+
 ## The differences
 
-The first step to easing this process was to figure out *how* each help center's theme differed from the others. After downloading the theme from each help center (another manual process), I had Claude compare key files in each theme and output an HTML page highlighting every place in the file's code a difference appeared. Key files included:
+Another step toward easing this process was to figure out *how* each help center's theme differed from the others. After downloading the theme from each help center (another manual process), I had Claude compare key files in each theme and output an HTML page highlighting every place in the file's code a difference appeared. Key files included:
 
 - manifest.json
 - script.js
@@ -27,9 +73,6 @@ The first step to easing this process was to figure out *how* each help center's
 - All templates
 
 It was a colorful result! A handful of help centers shared all the same customizations, while others only shared one or two of them. Sometimes a theme had a customization no others shared. One theme (the one for the help center's landing page) shared little code with the others.
-
-
-
 
 ## The logic
 
