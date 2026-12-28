@@ -28,7 +28,7 @@
     "clsx": "^2.0.0",
     "docusaurus-plugin-image-zoom": "^3.0.1",
     "docusaurus-theme-zoom-image": "^0.1.1",
-    "hast-util-select": "6.0.4",
+    "hast-util-select": "7.0.0",
     "prism-react-renderer": "^2.3.0",
     "react": "^19.0.0",
     "react-dom": "^19.3.1",
